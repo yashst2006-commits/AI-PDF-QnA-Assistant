@@ -1,4 +1,5 @@
 import math
+import os
 import re
 from datetime import datetime
 from html import escape
@@ -21,18 +22,37 @@ from utils.pdf_reader import extract_pages, split_pages
 from utils.vector_store import VectorStore
 
 
-load_dotenv()
-
 GEMINI_MODEL = "gemini-2.5-flash"
 QUOTA_ERROR_MESSAGE = "Gemini API quota exceeded. Please try again later."
 GENERIC_ERROR_MESSAGE = "Unable to get a response from Gemini. Please try again."
 SUMMARY_LANGUAGES = ["English", "Tamil", "Hindi", "Telugu", "Kannada"]
+
+load_dotenv()
 
 st.set_page_config(
     page_title="AI PDF Assistant",
     page_icon="📄",
     layout="centered",
 )
+
+api_key = os.getenv("GOOGLE_API_KEY")
+
+if not api_key:
+    try:
+        api_key = st.secrets["GOOGLE_API_KEY"]
+    except (KeyError, FileNotFoundError):
+        api_key = None
+    except Exception:
+        api_key = None
+
+if not api_key:
+    st.error(
+        "Google Gemini API key is missing. Add GOOGLE_API_KEY to your local "
+        ".env file or Streamlit Community Cloud Secrets."
+    )
+    st.stop()
+
+genai.configure(api_key=api_key)
 
 
 def friendly_gemini_error(error: Exception) -> str:
